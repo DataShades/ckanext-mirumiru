@@ -1,0 +1,44 @@
+[project]
+name = "ckanext-mirumiru"
+version = "0.0.1"
+description = "Preview different text formats with syntax highlight"
+readme = "README.md"
+authors = [
+    {name = "Oleksandr Cherniavskyi", email = "mutantsan@gmail.com"}
+]
+license = {text = "AGPL"}
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+
+keywords = [ "CKAN", "preview", "highligh", ]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/DataShades/ckanext-mirumiru"
+
+[project.entry-points."ckan.plugins"]
+mirumiru_view = "ckanext.mirumiru.plugin:MirumiruPlugin"
+
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+filterwarnings = [
+        "ignore::sqlalchemy.exc.SADeprecationWarning",
+        "ignore::sqlalchemy.exc.SAWarning",
+        "ignore::DeprecationWarning",
+]
+addopts = "--ckan-ini test.ini"
+
+[tool.ruff]
+line-length = 127
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]

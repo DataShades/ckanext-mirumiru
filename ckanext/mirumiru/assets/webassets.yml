@@ -1,0 +1,17 @@
+mirumiru-js:
+  filter: rjsmin
+  output: ckanext-mirumiru/%(version)s-mirumiru.js
+  contents:
+    - vendor/prism.min.js
+    - vendor/prism-autoloader.min.js
+
+    - js/mirumiru-init.js
+  extra:
+    preload:
+      - base/main
+
+mirumiru-css:
+  filter: cssrewrite
+  output: ckanext-mirumiru/%(version)s-mirumiru.css
+  contents:
+    - css/mirumiru.css

@@ -1,0 +1,23 @@
+{
+  "name": "ckanext-mirumiru",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev": "DEBUG=1 gulp watch",
+    "build": "gulp build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "gulp": "^5.0.0",
+    "gulp-clean-css": "^4.3.0",
+    "gulp-if": "^3.0.0",
+    "gulp-sourcemaps": "^3.0.0",
+    "gulp-touch-fd": "^2.0.0"
+  },
+  "devDependencies": {
+    "gulp-sass": "^6.0.1",
+    "sass": "^1.94.2"
+  }
+}

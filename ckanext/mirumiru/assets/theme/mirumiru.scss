@@ -1,0 +1,191 @@
+#mirumiru-view {
+    // height: 700px;
+
+    // & > pre {
+    //     height: 700px;
+    // }
+
+    code,
+    pre {
+        color: black;
+        background: none;
+        font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
+        font-size: 1em;
+        text-align: left;
+        white-space: pre;
+        word-spacing: normal;
+        word-break: normal;
+        word-wrap: normal;
+        line-height: 1.5;
+
+        -moz-tab-size: 4;
+        -o-tab-size: 4;
+        tab-size: 4;
+
+        -webkit-hyphens: none;
+        -moz-hyphens: none;
+        -ms-hyphens: none;
+        hyphens: none;
+    }
+
+    // Code blocks
+    pre {
+        position: relative;
+        margin: 0.5em 0;
+        overflow: visible;
+        padding: 1px;
+
+        >code {
+            position: relative;
+            z-index: 1;
+            border-left: 10px solid #005d7a;
+            box-shadow: -1px 0px 0px 0px #005d7a, 0px 0px 0px 1px #dfdfdf;
+            background-color: #fdfdfd;
+            background-image: linear-gradient(transparent 50%, rgba(69, 142, 209, 0.04) 50%);
+            background-size: 3em 3em;
+            background-origin: content-box;
+            background-attachment: local;
+        }
+
+        &:after {
+            right: 0.75em;
+            left: auto;
+            transform: rotate(2deg);
+        }
+    }
+
+    code {
+        max-height: inherit;
+        height: inherit;
+        padding: 0 1em;
+        display: block;
+        overflow: auto;
+    }
+
+    // Inline code
+    :not(pre)>code[class*="language-"] {
+        position: relative;
+        padding: 0.2em;
+        border-radius: 0.3em;
+        color: #c92c2c;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        display: inline;
+        white-space: normal;
+        background-color: #fdfdfd;
+        box-sizing: border-box;
+        margin-bottom: 1em;
+    }
+
+    // Tokens
+    .token {
+
+        &.comment,
+        &.block-comment,
+        &.prolog,
+        &.doctype,
+        &.cdata {
+            color: #7d8b99;
+        }
+
+        &.punctuation {
+            color: #5f6364;
+        }
+
+        &.property,
+        &.tag,
+        &.boolean,
+        &.number,
+        &.function-name,
+        &.constant,
+        &.symbol,
+        &.deleted {
+            color: #c92c2c;
+        }
+
+        &.selector,
+        &.attr-name,
+        &.string,
+        &.char,
+        &.function,
+        &.builtin,
+        &.inserted {
+            color: #2f9c0a;
+        }
+
+        &.operator,
+        &.entity,
+        &.url,
+        &.variable {
+            color: #a67f59;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        &.atrule,
+        &.attr-value,
+        &.keyword,
+        &.class-name {
+            color: #1990b8;
+        }
+
+        &.regex,
+        &.important {
+            color: #e90;
+        }
+
+        &.important {
+            font-weight: normal;
+        }
+
+        &.bold {
+            font-weight: bold;
+        }
+
+        &.italic {
+            font-style: italic;
+        }
+
+        &.entity {
+            cursor: help;
+        }
+
+        &.namespace {
+            opacity: 0.7;
+        }
+    }
+
+    // cancel CKAN tag style
+    .tag {
+        background: none;
+        padding: 0;
+        box-shadow: none;
+        border: none;
+    }
+
+    .language-css .token.string,
+    .style .token.string {
+        color: #a67f59;
+        background: rgba(255, 255, 255, 0.5);
+    }
+
+    // Line numbers plugin
+    pre.line-numbers {
+        padding-left: 0;
+
+        code {
+            padding-left: 3.8em;
+        }
+
+        .line-numbers-rows {
+            left: 0;
+        }
+    }
+
+    @media screen and (max-width: 767px) {
+
+        pre:before,
+        pre:after {
+            bottom: 14px;
+            box-shadow: none;
+        }
+    }
+}

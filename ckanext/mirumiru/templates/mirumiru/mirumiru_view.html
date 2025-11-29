@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block subtitle %}{% endblock %}
+
+{% block page %}
+    <div id="mirumiru-view"
+        data-module="mirumiru-init"
+        data-module-file-url="{{ resource_url }}"
+        data-module-language="{{ resource_format }}">
+        <code>
+            {{ _('Loading...') }}
+        </code>
+    </div>
+
+    {% asset 'mirumiru/mirumiru-js' %}
+    {% asset 'mirumiru/mirumiru-css' %}
+{% endblock %}
