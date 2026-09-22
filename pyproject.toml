@@ -1,6 +1,6 @@
 [project]
 name = "ckanext-mirumiru"
-version = "0.0.1"
+version = "0.1.0"
 description = "Preview different text formats with syntax highlight"
 readme = "README.md"
 authors = [
@@ -17,6 +17,9 @@ classifiers = [
 
 keywords = [ "CKAN", "preview", "highligh", ]
 dependencies = []
+
+[project.optional-dependencies]
+dev = [ "pytest-ckan", "pytest-factoryboy", "responses", ]
 
 [project.urls]
 Homepage = "https://github.com/DataShades/ckanext-mirumiru"

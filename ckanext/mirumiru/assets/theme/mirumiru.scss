@@ -1,9 +1,7 @@
 #mirumiru-view {
-    // height: 700px;
-
-    // & > pre {
-    //     height: 700px;
-    // }
+    max-height: 700px;
+    overflow-y: auto;
+    overflow-x: hidden;
 
     code,
     pre {
@@ -108,7 +106,8 @@
         &.char,
         &.function,
         &.builtin,
-        &.inserted {
+        &.inserted,
+        &.value {
             color: #2f9c0a;
         }
 

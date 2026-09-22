@@ -16,7 +16,32 @@ SUPPORTED_FORMATS = (
     "rst",
     "md",
     "rust",
+    "rs",
     "php",
     "python",
+    "py",
     "java",
+    "rb",
+    "ruby",
+    "sh",
+    "bash",
+    "c",
+    "h",
+    "cpp",
+    "hpp",
+    "cc",
+    "go",
+    "toml",
+    "properties",
+    "graphql",
+    "gql",
+    "txt",
+    "rdf",
+    "ttl",
+    "xhtml",
+    "csv",
 )
+
+DEFAULT_PROXY_TIMEOUT = 5  # seconds
+DEFAULT_PROXY_MAX_FILE_SIZE = 1024 * 1024 * 10  # 10 MB
+DEFAULT_PROXY_CHUNK_SIZE = 128 * 1024  # 128 KB

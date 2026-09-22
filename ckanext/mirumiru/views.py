@@ -1,10 +1,17 @@
+from __future__ import annotations
+
+import ipaddress
 import logging
+import socket
+from urllib.parse import urlsplit
 
 import requests
-from urllib.parse import urlsplit
-from flask import Blueprint, make_response, Response
+from flask import Blueprint, Response
 
 import ckan.plugins.toolkit as tk
+from ckan import types
+
+from ckanext.mirumiru import const
 
 log = logging.getLogger(__name__)
 
@@ -12,22 +19,91 @@ log = logging.getLogger(__name__)
 mirumiru = Blueprint("mirumiru", __name__)
 
 
-def proxy_resource(url: str) -> Response:
-    parts = urlsplit(url)
-    if not parts.scheme or not parts.netloc:
-        return tk.abort(409, tk._("Invalid URL."))
+def _build_context() -> types.Context:
+    return {
+        "user": tk.current_user.name,  # type: ignore
+        "auth_user_obj": tk.current_user,
+    }
 
-    timeout = tk.config.get("ckan.resource_proxy.timeout")
-    max_file_size = tk.config.get("ckan.resource_proxy.max_file_size")
+
+def _resolve_resource_url(resource_id: str, view_id: str | None) -> str | None:
+    """Resolve the URL to proxy for a resource.
+
+    Goes through the standard CKAN actions so the normal read-permission
+    checks (private datasets, draft state, etc.) apply to this endpoint too,
+    instead of trusting a caller-supplied URL directly.
+    """
+    resource = tk.get_action("resource_show")(_build_context(), {"id": resource_id})
+
+    if view_id:
+        resource_view = tk.get_action("resource_view_show")(
+            _build_context(), {"id": view_id}
+        )
+        if resource_view.get("resource_id") == resource_id:
+            file_url = resource_view.get("file_url")
+            if file_url:
+                return file_url
+
+    return resource.get("url")
+
+
+def _is_safe_to_proxy(url: str) -> bool:
+    """Reject anything that isn't a plain http(s) URL resolving to a public host.
+
+    Prevents this endpoint from being used to reach loopback/link-local/private
+    network addresses (cloud metadata services, internal admin UIs, etc).
+    """
+    parts = urlsplit(url)
+
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return False
+
+    try:
+        addrinfo = socket.getaddrinfo(parts.hostname, None)
+    except socket.gaierror:
+        return False
+
+    for family, _type, _proto, _canonname, sockaddr in addrinfo:
+        if family not in (socket.AF_INET, socket.AF_INET6):
+            continue
+
+        ip = ipaddress.ip_address(sockaddr[0])
+        if (
+            ip.is_private
+            or ip.is_loopback
+            or ip.is_link_local
+            or ip.is_multicast
+            or ip.is_reserved
+            or ip.is_unspecified
+        ):
+            return False
+
+    return True
+
+
+def proxy_resource(url: str) -> Response:
+    if not _is_safe_to_proxy(url):
+        return tk.abort(409, tk._("This URL cannot be proxied."))
+
+    timeout = tk.config.get("ckan.resource_proxy.timeout") or const.DEFAULT_PROXY_TIMEOUT
+    max_file_size = (
+        tk.config.get("ckan.resource_proxy.max_file_size")
+        or const.DEFAULT_PROXY_MAX_FILE_SIZE
+    )
     proxy = tk.config.get("ckan.download_proxy")
     proxies = {"http": proxy, "https": proxy} if proxy else None
 
     # user-requested chunk size
     req_chunk = tk.request.args.get("chunk_size", type=int)
-    default_chunk = tk.config.get("ckan.resource_proxy.chunk_size", 128 * 1024)
+    default_chunk = (
+        tk.config.get("ckan.resource_proxy.chunk_size") or const.DEFAULT_PROXY_CHUNK_SIZE
+    )
     chunk_size = req_chunk if req_chunk else default_chunk
 
-    headers = {"Range": tk.request.headers.get("Range")}
+    headers = {}
+    range_header = tk.request.headers.get("Range")
+    if range_header:
+        headers["Range"] = range_header
 
     try:
         did_get = False
@@ -45,8 +121,6 @@ def proxy_resource(url: str) -> Response:
                 url, timeout=timeout, stream=True, headers=headers, proxies=proxies
             )
 
-        content_type = r.headers.get("content-type")
-
         def generate():
             total = 0
 
@@ -54,7 +128,6 @@ def proxy_resource(url: str) -> Response:
                 total += len(chunk)
 
                 if total > max_file_size:
-                    # raise tk.abort(409, detail="Content is too large to be proxied.")
                     log.warning(
                         "Proxying stopped: content exceeded max size (%s bytes)",
                         max_file_size,
@@ -62,7 +135,13 @@ def proxy_resource(url: str) -> Response:
                     break
                 yield chunk
 
-        result = Response(generate(), status=206, content_type=content_type)
+        # Mirumiru only ever renders proxied content as escaped text inside a
+        # <pre><code> block, so the upstream Content-Type is never honoured:
+        # reflecting it as-is would let a remote server serve HTML/JS that
+        # gets executed in the CKAN origin (session-cookie theft, etc).
+        result = Response(generate(), status=r.status_code, content_type="text/plain; charset=utf-8")
+        result.headers["Content-Disposition"] = "inline"
+        result.headers["X-Content-Type-Options"] = "nosniff"
         return result
 
     except requests.exceptions.HTTPError as error:
@@ -84,10 +163,21 @@ def proxy_resource(url: str) -> Response:
 
 
 def proxy_view():
-    url = tk.request.args.get("url")
+    resource_id = tk.request.args.get("resource_id")
+    view_id = tk.request.args.get("view_id")
+
+    if not resource_id:
+        return tk.abort(404, tk._("No resource specified"))
+
+    try:
+        url = _resolve_resource_url(resource_id, view_id)
+    except tk.ObjectNotFound:
+        return tk.abort(404, tk._("Resource not found"))
+    except tk.NotAuthorized:
+        return tk.abort(403, tk._("Not authorized to access this resource"))
 
     if not url:
-        return tk.abort(404, tk._("No URL specified"))
+        return tk.abort(404, tk._("Resource has no URL to proxy"))
 
     return proxy_resource(url)
 

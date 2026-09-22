@@ -3,7 +3,7 @@ from urllib.parse import urlparse
 import ckan.lib.datapreview as datapreview
 import ckan.plugins as plugins
 import ckan.plugins.toolkit as tk
-import ckan.plugins.toolkit as toolkit
+
 from ckan import types
 
 from ckanext.mirumiru import const
@@ -18,9 +18,9 @@ class MirumiruPlugin(plugins.SingletonPlugin):
     # IConfigurer
 
     def update_config(self, config_):
-        toolkit.add_template_directory(config_, "templates")
-        toolkit.add_public_directory(config_, "public")
-        toolkit.add_resource("assets", "mirumiru")
+        tk.add_template_directory(config_, "templates")
+        tk.add_public_directory(config_, "public")
+        tk.add_resource("assets", "mirumiru")
 
     # IResourceView
 
@@ -29,7 +29,7 @@ class MirumiruPlugin(plugins.SingletonPlugin):
             "name": "mirumiru_view",
             "title": "Mirumiru Viewer",
             "icon": "fa fa-eye",
-            "iframed": True,
+            "iframed": False,
             "always_available": True,
             "default_title": "Mirumiru Viewer",
             "schema": get_preview_schema(),
@@ -54,14 +54,18 @@ class MirumiruPlugin(plugins.SingletonPlugin):
     ) -> dict[str, str]:
         data_dict["resource_view"].setdefault("title", "Mirumiru Viewer")
 
-        file_url = data_dict["resource_view"].get("file_url", "")
-        resource_url = data_dict["resource"]["url"]
+        resource = data_dict["resource"]
+        resource_view = data_dict["resource_view"]
+
+        file_url = resource_view.get("file_url", "")
+        language = resource_view.get("language", "")
+        resource_url = resource["url"]
 
         data_dict.update(
             {
-                "resource_format": (data_dict["resource"].get("format") or "").lower(),
+                "resource_format": (language or resource.get("format") or "").lower(),
                 "resource_url": self.get_proxified_resource_url(
-                    file_url or resource_url
+                    resource, resource_view, file_url or resource_url
                 ),
             }
         )
@@ -70,6 +74,8 @@ class MirumiruPlugin(plugins.SingletonPlugin):
 
     def get_proxified_resource_url(
         self,
+        resource: types.DataDict,
+        resource_view: types.DataDict,
         file_url: str,
         proxy_schemes: tuple[str, str] = ("http", "https"),
     ):
@@ -80,6 +86,10 @@ class MirumiruPlugin(plugins.SingletonPlugin):
             not compare_domains([ckan_url, file_url])
             and urlparse(file_url).scheme in proxy_schemes
         ):
-            file_url = tk.h.url_for("mirumiru.proxy_view", url=file_url)
+            file_url = tk.h.url_for(
+                "mirumiru.proxy_view",
+                resource_id=resource["id"],
+                view_id=resource_view.get("id"),
+            )
 
         return file_url

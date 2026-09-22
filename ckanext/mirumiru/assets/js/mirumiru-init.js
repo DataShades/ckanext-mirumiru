@@ -43,7 +43,6 @@ ckan.module("mirumiru-init", function () {
 
                 // If server doesn't support ranges, it returns 200 with full content
                 if (response.status === 200) {
-                    console.log("Server does not support byte ranges.");
                     // Server sent entire file, read it all
                     buffer = await response.text();
                     // Truncate if exceeds maxSize
@@ -65,25 +64,44 @@ ckan.module("mirumiru-init", function () {
                     break; // EOF
                 }
 
-                console.log(`Fetched bytes ${rangeStart}-${rangeEnd}`);
-
                 buffer += chunk;
                 fetched += chunk.length;
 
-                console.log("Total bytes fetched:", fetched);
+                // A partial response shorter than what we asked for means the
+                // server has nothing left to give - stop instead of requesting
+                // the next range, which would land past EOF and 416.
+                if (chunk.length < chunkSize) {
+                    break;
+                }
             }
 
             await this.highlight(buffer);
         },
 
         async highlight(content) {
-            const language = await this.mapExtToLanguage(this.options.language);
+            const rawLanguage = await this.mapExtToLanguage(this.options.language);
 
-            // Escape HTML to safely display text
-            const escaped = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            // Escape HTML to safely display text and the language token alike -
+            // both end up inside an innerHTML template string, and the language
+            // is attacker-controllable (it comes from the resource's format field).
+            const escapeHtml = (value) => String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+
+            const language = escapeHtml(rawLanguage);
+            const escaped = escapeHtml(content);
 
             // Wrap in <pre><code> with Prism classes
             this.el[0].innerHTML = `<pre><code class="language-${language}">${escaped}</code></pre>`;
+
+            // Plain text has no Prism grammar to load - avoid a pointless
+            // autoloader fetch of a language file that doesn't exist.
+            if (rawLanguage === "none") {
+                return;
+            }
 
             // Highlight with Prism
             Prism.plugins.autoloader.languages_path = '/prism/languages/';
@@ -113,6 +131,25 @@ ckan.module("mirumiru-init", function () {
                     return "json";
                 case "rst":
                     return "rest";
+                case "dockerfile":
+                    return "docker";
+                case "sh":
+                    return "bash";
+                case "h":
+                    return "c";
+                case "hpp":
+                case "cc":
+                    return "cpp";
+                case "gql":
+                    return "graphql";
+                case "xhtml":
+                    return "html";
+                case "rdf":
+                    return "xml";
+                case "ttl":
+                    return "turtle";
+                case "txt":
+                    return "none";
                 default:
                     return formatLower;
             }

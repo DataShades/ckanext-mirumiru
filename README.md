@@ -2,24 +2,32 @@
 
 # ckanext-mirumiru
 
-**TODO:** Put a description of your extension here:  What does it do? What features does it have? Consider including some screenshots or embedding a video!
+Preview text-based resources (code, config, markup) with syntax highlighting, powered by
+[Prism.js](https://prismjs.com/). Adds a "Mirumiru Viewer" resource view that renders the resource's
+content as highlighted, read-only source code, instead of forcing a download.
+
+Supported resource formats are listed in `ckanext.mirumiru.const.SUPPORTED_FORMATS` and currently
+include (X)HTML, XML, CSS, JS/TS, JSON(-LD), YAML, INI, Dockerfile, SQL, R, reST, Markdown, Rust,
+PHP, Python, Ruby, Bash, C/C++, Go, TOML, Properties, GraphQL, RDF/XML, Turtle, CSV and plain text.
+
+Plain text (`txt`) is displayed as-is without syntax highlighting - Prism has no "plaintext"
+grammar of its own. RDF (`rdf`) is treated as RDF/XML and highlighted using the XML grammar; for
+Turtle-serialized RDF, use the `ttl` format instead.
+
+Cross-domain resources are streamed through a small server-side proxy so the browser doesn't have to
+make a cross-origin request directly; the proxy resolves the resource by id through CKAN's normal
+`resource_show`/`resource_view_show` actions, so the same read-permission checks that apply to the
+resource elsewhere in CKAN (private datasets, draft state, etc.) apply to the preview too.
 
 
 ## Requirements
 
-**TODO:** For example, you might want to mention here which versions of CKAN this
-extension works with.
-
-If your extension works across different versions you can add the following table:
-
 Compatibility with core CKAN versions:
 
-| CKAN version    | Compatible?   |
-| --------------- | ------------- |
-| 2.6 and earlier | not tested    |
-| 2.7             | not tested    |
-| 2.8             | not tested    |
-| 2.9             | not tested    |
+| CKAN version | Compatible? |
+| ------------ | ----------- |
+| 2.12         | yes         |
+| 2.13         | not tested  |
 
 Suggested values:
 
@@ -30,10 +38,6 @@ Suggested values:
 
 
 ## Installation
-
-**TODO:** Add any additional install steps to the list below.
-   For example installing any non-Python dependencies or adding any required
-   config settings.
 
 To install ckanext-mirumiru:
 
@@ -46,9 +50,8 @@ To install ckanext-mirumiru:
     git clone https://github.com/DataShades/ckanext-mirumiru.git
     cd ckanext-mirumiru
     pip install -e .
-	pip install -r requirements.txt
 
-3. Add `mirumiru` to the `ckan.plugins` setting in your CKAN
+3. Add `mirumiru_view` to the `ckan.plugins` setting in your CKAN
    config file (by default the config file is located at
    `/etc/ckan/default/ckan.ini`).
 
@@ -59,13 +62,20 @@ To install ckanext-mirumiru:
 
 ## Config settings
 
-None at present
+Mirumiru has no config settings of its own, but the server-side proxy it uses for cross-domain
+resources shares CKAN core's resource-proxy settings:
 
-**TODO:** Document any optional config settings here. For example:
+	# Request timeout, in seconds, for the mirumiru proxy (optional, default: 5).
+	ckan.resource_proxy.timeout = 5
 
-	# The minimum number of hours to wait before re-checking a resource
-	# (optional, default: 24).
-	ckanext.mirumiru.some_setting = some_default_value
+	# Maximum number of bytes the mirumiru proxy will stream back (optional, default: 10MB).
+	ckan.resource_proxy.max_file_size = 10485760
+
+	# Chunk size, in bytes, used when streaming through the mirumiru proxy (optional, default: 128KB).
+	ckan.resource_proxy.chunk_size = 131072
+
+	# Outbound proxy the mirumiru proxy uses when fetching remote resources (optional).
+	ckan.download_proxy = http://my-proxy:8080
 
 
 ## Developer installation
@@ -75,8 +85,7 @@ do:
 
     git clone https://github.com/DataShades/ckanext-mirumiru.git
     cd ckanext-mirumiru
-    pip install -e .
-    pip install -r dev-requirements.txt
+    pip install -e .[dev]
 
 
 ## Tests
@@ -112,7 +121,7 @@ If ckanext-mirumiru should be available on PyPI you can follow these steps to pu
        git push
 
 6. Tag the new release of the project on GitHub with the version number from
-   the `setup.py` file. For example if the version number in `setup.py` is
+   the `pyproject.toml` file. For example if the version number in `pyproject.toml` is
    0.0.1 then do:
 
        git tag 0.0.1
